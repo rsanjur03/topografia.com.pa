@@ -2746,6 +2746,24 @@
         copyTextToClipboard(val, '🔗 Enlace del plano copiado al portapapeles');
       });
 
+      $('btnOpenCadPro')?.addEventListener('click', async () => {
+        const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        const cadBase = isLocal ? 'http://localhost:5175/' : 'https://cad.ricardosanjur.com/';
+        if (!Share || state.points.length === 0) {
+          window.open(cadBase, '_blank', 'noopener');
+          return;
+        }
+        try {
+          const payload = collectProjectPayload({ includeAnati: false, includeIgn: false });
+          const res = await Share.encodeProjectToUrl(payload);
+          const cadUrl = `${cadBase}${res.hash}`;
+          window.open(cadUrl, '_blank', 'noopener');
+          showToast(`⚡ Abriendo "${state.projectName}" en CAD Pro (${state.points.length} puntos)...`);
+        } catch (err) {
+          showToast(`Error abriendo CAD Pro: ${err.message}`);
+        }
+      });
+
       $('btnQuickSaveFromShare')?.addEventListener('click', () => {
         if (state.points.length === 0) return showToast('No hay puntos para guardar.');
         const metrics = C.polygonMetrics(state.points, state.closed && state.points.length >= 3);
