@@ -1779,6 +1779,93 @@
       if (tab === 'boundaries') renderAnatiBoundariesList();
     });
 
+    // Autodetección de Ubicación Política (Provincia, Distrito, Corregimiento + sugerencia de Lugar)
+    let lastAutoLocKey = '';
+    let lugarEditedManually = false;
+
+    $('anatiLugar')?.addEventListener('input', () => {
+      lugarEditedManually = true;
+    });
+
+    function getPolygonCentroidLatLon() {
+      if (state.crsMode !== 'utm' || !global.TopoGeodesy) return null;
+      const valid = state.points.filter(p => global.TopoGeodesy.isPlausibleUtm(p.e, p.n));
+      if (valid.length === 0) return null;
+      const avgE = valid.reduce((s, p) => s + p.e, 0) / valid.length;
+      const avgN = valid.reduce((s, p) => s + p.n, 0) / valid.length;
+      return global.TopoGeodesy.utmToLatLon(avgE, avgN, state.utmZone, state.utmHemi, 'WGS84');
+    }
+
+    async function autoDetectPoliticalLocation({ force = false, focusLugar = false } = {}) {
+      const statusEl = $('anatiLocStatus');
+      if (!global.TopoPanamaGeo) return false;
+
+      const g = getPolygonCentroidLatLon();
+      if (!g) {
+        if (force && statusEl) {
+          statusEl.textContent = '⚠ La autodetección requiere coordenadas UTM WGS84 dentro de Panamá.';
+        }
+        return false;
+      }
+
+      const locKey = `${g.lat.toFixed(3)},${g.lon.toFixed(3)}`;
+      if (!force && lastAutoLocKey === locKey) {
+        return false;
+      }
+
+      if (statusEl) statusEl.textContent = 'Detectando Provincia, Distrito y Corregimiento...';
+      lugarEditedManually = false;
+
+      try {
+        // Paso 1: Capa local oficial (699 corregimientos 2024, < 2 ms offline)
+        const admin = await global.TopoPanamaGeo.lookupCorregimiento(g.lat, g.lon);
+        if (!admin) {
+          if (statusEl) {
+            statusEl.textContent = '⚠ El polígono cae fuera de los límites terrestres de Panamá. Completa la ubicación manualmente.';
+          }
+          return false;
+        }
+
+        if ($('anatiProvincia')) $('anatiProvincia').value = admin.provincia;
+        if ($('anatiDistrito')) $('anatiDistrito').value = admin.distrito;
+        if ($('anatiCorregimiento')) $('anatiCorregimiento').value = admin.corregimiento;
+        if ($('anatiLugar')) $('anatiLugar').value = admin.corregimiento;
+        lastAutoLocKey = locKey;
+        readAnatiForm(true);
+
+        const codeNote = admin.codigoInec ? ` · INEC ${admin.codigoInec}` : '';
+        if (statusEl) {
+          statusEl.textContent = `✓ Detectado: ${admin.provincia} / ${admin.distrito} / ${admin.corregimiento}${codeNote} · Buscando nombre de Lugar...`;
+        }
+
+        // Paso 2: Sugerir Lugar local (comunidad/barriada) en segundo plano sin sobreescribir si el usuario ya editó
+        const lugarSug = await global.TopoPanamaGeo.suggestLugarFromOsm(g.lat, g.lon, { timeoutMs: 3500 });
+        if (lugarSug && !lugarEditedManually && lastAutoLocKey === locKey && $('anatiLugar')) {
+          $('anatiLugar').value = lugarSug;
+          readAnatiForm(true);
+          if (statusEl) {
+            statusEl.textContent = `✓ Detectado: ${admin.provincia} / ${admin.distrito} / ${admin.corregimiento}${codeNote} · Lugar sugerido: ${lugarSug} (corrígelo si aplica)`;
+          }
+        } else if (statusEl && lastAutoLocKey === locKey) {
+          statusEl.textContent = `✓ Detectado: ${admin.provincia} / ${admin.distrito} / ${admin.corregimiento}${codeNote} · Revisa o corrige el campo Lugar.`;
+        }
+
+        if (focusLugar && $('anatiLugar')) {
+          $('anatiLugar').focus();
+          $('anatiLugar').select();
+        }
+        return true;
+      } catch (err) {
+        console.warn('Error en autodetección política:', err);
+        if (statusEl) statusEl.textContent = '⚠ No se pudo cargar la capa de corregimientos. Completa los campos manualmente.';
+        return false;
+      }
+    }
+
+    $('btnAutoDetectLoc')?.addEventListener('click', () => {
+      autoDetectPoliticalLocation({ force: true, focusLugar: true });
+    });
+
     $('btnOpenDxf').addEventListener('click', () => {
       if (state.points.length === 0) {
         return showToast('Agrega o importa puntos antes de exportar el plano.');
@@ -1791,13 +1878,13 @@
       renderAnatiPartiesList();
       renderAnatiBoundariesList();
 
+      // Auto-detectar Ubicación Política de Panamá (699 corregimientos 2024 + Lugar sugerido)
+      autoDetectPoliticalLocation({ force: false });
+
       // Auto-actualizar código de Hoja IGN según la ubicación real del polígono actual
       if (global.TopoIGN && state.crsMode === 'utm' && global.TopoGeodesy) {
-        const valid = state.points.filter(p => global.TopoGeodesy.isPlausibleUtm(p.e, p.n));
-        if (valid.length > 0) {
-          const avgE = valid.reduce((s, p) => s + p.e, 0) / valid.length;
-          const avgN = valid.reduce((s, p) => s + p.n, 0) / valid.length;
-          const g = global.TopoGeodesy.utmToLatLon(avgE, avgN, state.utmZone, state.utmHemi, 'WGS84');
+        const g = getPolygonCentroidLatLon();
+        if (g) {
           const sh = global.TopoIGN.findCoveringSheet(g.lat, g.lon);
           if (sh && $('anatiHojaIgn')) $('anatiHojaIgn').value = sh.code;
 
@@ -2577,6 +2664,15 @@
           }));
           renderAnatiPartiesList();
         }
+        // Si el proyecto guardado/compartido ya trae su propia ubicación política explícita, no la sobreescribir
+        if (payload.anati.provincia && payload.anati.corregimiento) {
+          const gSaved = getPolygonCentroidLatLon();
+          if (gSaved) lastAutoLocKey = `${gSaved.lat.toFixed(3)},${gSaved.lon.toFixed(3)}`;
+        } else {
+          lastAutoLocKey = '';
+        }
+      } else {
+        lastAutoLocKey = '';
       }
 
       // Restaurar intersecciones viales de amarre
