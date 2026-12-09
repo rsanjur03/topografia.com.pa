@@ -43,23 +43,23 @@
       satellite: [
         L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
           attribution: 'Tiles &copy; Esri',
-          maxNativeZoom: 19,
+          maxNativeZoom: 17,
           maxZoom: 21
         })
       ],
       hybrid: [
         L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
           attribution: 'Tiles &copy; Esri',
-          maxNativeZoom: 19,
+          maxNativeZoom: 17,
           maxZoom: 21
         }),
         L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
-          maxNativeZoom: 19,
+          maxNativeZoom: 17,
           maxZoom: 21,
           opacity: 0.9
         }),
         L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
-          maxNativeZoom: 19,
+          maxNativeZoom: 17,
           maxZoom: 21,
           opacity: 0.8
         })
@@ -67,7 +67,7 @@
       street: [
         L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
           attribution: 'Tiles &copy; Esri — World Street Map',
-          maxNativeZoom: 19,
+          maxNativeZoom: 17,
           maxZoom: 21
         })
       ]

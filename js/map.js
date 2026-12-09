@@ -68,27 +68,29 @@
       L.control.scale({ metric: true, imperial: false, position: 'bottomleft' }).addTo(this.map);
 
       // Definición de basemaps (Esri funciona sin bloqueo 403 tanto local como en dominio)
+      // Nota: maxNativeZoom: 17 evita que Esri devuelva tiles grises "Map data not yet available"
+      // en zonas rurales de Panamá (zoom 18-19); Leaflet sobre-escala suavemente hasta maxZoom 22.
       this.tileLayers = {
         satellite: [
           L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
             attribution: 'Tiles &copy; Esri &mdash; World Imagery',
-            maxNativeZoom: 19,
+            maxNativeZoom: 17,
             maxZoom: 22
           })
         ],
         hybrid: [
           L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
             attribution: 'Tiles &copy; Esri',
-            maxNativeZoom: 19,
+            maxNativeZoom: 17,
             maxZoom: 22
           }),
           L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
-            maxNativeZoom: 19,
+            maxNativeZoom: 17,
             maxZoom: 22,
             opacity: 0.9
           }),
           L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
-            maxNativeZoom: 19,
+            maxNativeZoom: 17,
             maxZoom: 22,
             opacity: 0.8
           })
@@ -96,14 +98,14 @@
         osm: [
           L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
             attribution: 'Tiles &copy; Esri &mdash; World Street Map',
-            maxNativeZoom: 19,
+            maxNativeZoom: 17,
             maxZoom: 22
           })
         ],
         topo: [
           L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
             attribution: 'Tiles &copy; Esri &mdash; World Topo Map',
-            maxNativeZoom: 19,
+            maxNativeZoom: 17,
             maxZoom: 22
           })
         ],
