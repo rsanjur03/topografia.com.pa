@@ -948,8 +948,57 @@
     const dirToLoteX = lotCenterPx.x - loteStart.x;
     const dirToLoteY = lotCenterPx.y - loteStart.y;
     const distToLote = Math.hypot(dirToLoteX, dirToLoteY) || 1;
-    const targetRingX = lotCenterPx.x - (dirToLoteX / distToLote) * (ringR * 0.72);
-    const targetRingY = lotCenterPx.y - (dirToLoteY / distToLote) * (ringR * 0.72);
+    const ux = dirToLoteX / distToLote;
+    const uy = dirToLoteY / distToLote;
+
+    // Calcular intersección exacta del rayo (loteStart -> lotCenterPx) con el borde real del polígono
+    // para que la punta de la flecha siempre llegue justo al borde del lote (incluso en lotes alargados/inclinados)
+    let targetRingX = lotCenterPx.x - ux * Math.min(maxRadPx + 4, 14);
+    let targetRingY = lotCenterPx.y - uy * Math.min(maxRadPx + 4, 14);
+    if (polyPx.length >= 3) {
+      let bestT = Infinity;
+      for (let i = 0; i < polyPx.length; i++) {
+        const a = polyPx[i];
+        const b = polyPx[(i + 1) % polyPx.length];
+        const ex = b.x - a.x;
+        const ey = b.y - a.y;
+        const denom = dirToLoteX * ey - dirToLoteY * ex;
+        if (Math.abs(denom) < 1e-6) continue;
+        const qx = a.x - loteStart.x;
+        const qy = a.y - loteStart.y;
+        const t = (qx * ey - qy * ex) / denom;
+        const u = (qx * dirToLoteY - qy * dirToLoteX) / denom;
+        if (t >= 0 && t <= 1.25 && u >= 0 && u <= 1 && t < bestT) {
+          bestT = t;
+        }
+      }
+      if (Number.isFinite(bestT)) {
+        const hitDist = bestT * distToLote;
+        const stopDist = Math.max(12, hitDist - 4);
+        targetRingX = loteStart.x + ux * stopDist;
+        targetRingY = loteStart.y + uy * stopDist;
+      } else {
+        // Fallback para polígonos muy cóncavos: apuntar al punto más cercano del borde del polígono
+        let bestPt = null;
+        let bestD = Infinity;
+        for (let i = 0; i < polyPx.length; i++) {
+          const a = polyPx[i];
+          const b = polyPx[(i + 1) % polyPx.length];
+          const ex = b.x - a.x, ey = b.y - a.y;
+          const lenSq = ex * ex + ey * ey || 1;
+          const proj = Math.max(0, Math.min(1, ((loteStart.x - a.x) * ex + (loteStart.y - a.y) * ey) / lenSq));
+          const px = a.x + proj * ex, py = a.y + proj * ey;
+          const d = Math.hypot(px - loteStart.x, py - loteStart.y);
+          if (d < bestD) { bestD = d; bestPt = { x: px, y: py }; }
+        }
+        if (bestPt && bestD > 12) {
+          const bx = (bestPt.x - loteStart.x) / bestD;
+          const by = (bestPt.y - loteStart.y) / bestD;
+          targetRingX = bestPt.x - bx * 4;
+          targetRingY = bestPt.y - by * 4;
+        }
+      }
+    }
     drawnArrows.push({ x1: loteStart.x, y1: loteStart.y, x2: targetRingX, y2: targetRingY });
 
     ctx.save();
