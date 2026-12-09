@@ -556,15 +556,17 @@
     dxf.pair(9, '$PDSIZE'); dxf.pair(40, num(markerR));
     dxf.pair(0, 'ENDSEC');
 
-    // ==================== 2. CLASSES (requeridas para IMAGE / IMAGEDEF / LAYOUT) ====================
+    // ==================== 2. CLASSES (requeridas para ACDBDICTIONARYWDFLT / ACDBPLACEHOLDER / IMAGE / IMAGEDEF / LAYOUT) ====================
     dxf.pair(0, 'SECTION');
     dxf.pair(2, 'CLASSES');
     const classes = [
+      { rec: 'ACDBDICTIONARYWDFLT', cpp: 'AcDbDictionaryWithDefault', app: 'ObjectDBX Classes', flags: 0, wasProxy: 0, isEnt: 0 },
+      { rec: 'ACDBPLACEHOLDER', cpp: 'AcDbPlaceHolder', app: 'ObjectDBX Classes', flags: 0, wasProxy: 0, isEnt: 0 },
+      { rec: 'LAYOUT', cpp: 'AcDbLayout', app: 'ObjectDBX Classes', flags: 0, wasProxy: 0, isEnt: 0 },
       { rec: 'IMAGE', cpp: 'AcDbRasterImage', app: 'ISM', flags: 2175, wasProxy: 0, isEnt: 1 },
       { rec: 'IMAGEDEF', cpp: 'AcDbRasterImageDef', app: 'ISM', flags: 0, wasProxy: 0, isEnt: 0 },
       { rec: 'IMAGEDEF_REACTOR', cpp: 'AcDbRasterImageDefReactor', app: 'ISM', flags: 1, wasProxy: 0, isEnt: 0 },
-      { rec: 'RASTERVARIABLES', cpp: 'AcDbRasterVariables', app: 'ISM', flags: 0, wasProxy: 0, isEnt: 0 },
-      { rec: 'LAYOUT', cpp: 'AcDbLayout', app: 'ObjectDBX Classes', flags: 0, wasProxy: 0, isEnt: 0 }
+      { rec: 'RASTERVARIABLES', cpp: 'AcDbRasterVariables', app: 'ISM', flags: 0, wasProxy: 0, isEnt: 0 }
     ];
     for (const cl of classes) {
       dxf.pair(0, 'CLASS');
@@ -653,6 +655,7 @@
       dxf.pair(6, l.ltype);
       dxf.pair(290, 1);
       dxf.pair(370, l.lw);
+      dxf.pair(390, '29'); // PlotStyleName obligatorio en AC1015 -> ACDBPLACEHOLDER (Normal)
     });
     dxf.pair(0, 'ENDTAB');
 
@@ -762,6 +765,9 @@
     dxf.pair(100, 'AcDbDictionary'); dxf.pair(281, 1);
     dxf.pair(3, 'ACAD_GROUP'); dxf.pair(350, 'D');
     dxf.pair(3, 'ACAD_LAYOUT'); dxf.pair(350, '1A');
+    dxf.pair(3, 'ACAD_MLINESTYLE'); dxf.pair(350, '2A');
+    dxf.pair(3, 'ACAD_PLOTSETTINGS'); dxf.pair(350, '2C');
+    dxf.pair(3, 'ACAD_PLOTSTYLENAME'); dxf.pair(350, '28');
     if (dxf.imageDefs.length > 0) {
       dxf.pair(3, 'ACAD_IMAGE_DICT'); dxf.pair(350, 'E');
       dxf.pair(3, 'ACAD_IMAGE_VARS'); dxf.pair(350, 'F');
@@ -769,6 +775,32 @@
 
     // ACAD_GROUP empty dictionary (Handle D)
     dxf.pair(0, 'DICTIONARY'); dxf.pair(5, 'D'); dxf.pair(330, 'C');
+    dxf.pair(100, 'AcDbDictionary'); dxf.pair(281, 1);
+
+    // ACAD_PLOTSTYLENAME (Handle 28 -> default ACDBPLACEHOLDER Handle 29 "Normal")
+    dxf.pair(0, 'ACDBDICTIONARYWDFLT'); dxf.pair(5, '28'); dxf.pair(330, 'C');
+    dxf.pair(100, 'AcDbDictionary'); dxf.pair(281, 1);
+    dxf.pair(3, 'Normal'); dxf.pair(350, '29');
+    dxf.pair(100, 'AcDbDictionaryWithDefault');
+    dxf.pair(340, '29');
+
+    dxf.pair(0, 'ACDBPLACEHOLDER'); dxf.pair(5, '29'); dxf.pair(330, '28');
+
+    // ACAD_MLINESTYLE (Handle 2A -> Standard MLINESTYLE Handle 2B)
+    dxf.pair(0, 'DICTIONARY'); dxf.pair(5, '2A'); dxf.pair(330, 'C');
+    dxf.pair(100, 'AcDbDictionary'); dxf.pair(281, 1);
+    dxf.pair(3, 'Standard'); dxf.pair(350, '2B');
+
+    dxf.pair(0, 'MLINESTYLE'); dxf.pair(5, '2B'); dxf.pair(330, '2A');
+    dxf.pair(100, 'AcDbMlineStyle');
+    dxf.pair(2, 'Standard'); dxf.pair(70, 0); dxf.pair(3, '');
+    dxf.pair(62, 256); dxf.pair(51, '90.0'); dxf.pair(52, '90.0');
+    dxf.pair(71, 2);
+    dxf.pair(49, '0.5'); dxf.pair(62, 256); dxf.pair(6, 'BYLAYER');
+    dxf.pair(49, '-0.5'); dxf.pair(62, 256); dxf.pair(6, 'BYLAYER');
+
+    // ACAD_PLOTSETTINGS empty dictionary (Handle 2C)
+    dxf.pair(0, 'DICTIONARY'); dxf.pair(5, '2C'); dxf.pair(330, 'C');
     dxf.pair(100, 'AcDbDictionary'); dxf.pair(281, 1);
 
     // ACAD_LAYOUT dictionary (Handle 1A)
